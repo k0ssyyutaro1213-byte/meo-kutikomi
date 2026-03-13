@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+<title>口コミ生成ツール</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Kaisei+Decol:wght@700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+/* ══════════ SHARED ══════════ */
+:root{
+  --acc:#ff6b35;--acc-d:#e55a27;--acc-l:#fff0ea;--acc-b:#ffd4c2;
+  --grn:#16a34a;--grn-d:#14532d;--grn-p:#f0fdf4;
+  --text:#18181b;--t2:#52525b;--t3:#a1a1aa;
+  --bdr:#e4e4e7;--bg:#f8f9fb;--w:#fff;
+  --sh:0 2px 12px rgba(0,0,0,.07);
+  --sh2:0 8px 28px rgba(255,107,53,.2);
+  --r:16px;--rs:12px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{font-family:'Noto Sans JP',sans-serif;color:var(--text);-webkit-font-smoothing:antialiased}
+.hidden{display:none!important}
+@keyframes su{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.su{animation:su .32s ease}
+
+/* ══════════ ADMIN SCREEN ══════════ */
+#admin{background:var(--bg);min-height:100vh}
+#admin header{
+  background:linear-gradient(135deg,var(--acc),var(--acc-d));
+  padding:28px 24px 24px;color:#fff;
+}
+.adm-tag{display:inline-block;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:4px 12px;font-size:11px;font-weight:700;letter-spacing:.5px;margin-bottom:12px}
+#admin header h1{font-family:'Kaisei Decol',serif;font-size:22px;font-weight:700;margin-bottom:5px}
+#admin header p{font-size:13px;color:rgba(255,255,255,.85);line-height:1.6}
+
+.adm-body{max-width:640px;margin:0 auto;padding:24px 20px 80px}
+.adm-card{background:var(--w);border:1px solid var(--bdr);border-radius:var(--r);padding:22px;margin-bottom:14px;box-shadow:var(--sh)}
+.adm-card-title{font-size:14px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:7px}
+
+/* form */
+.fl{font-size:11px;font-weight:700;color:var(--t2);margin-bottom:5px;display:block}
+.opt{color:var(--t3);font-size:10px;font-weight:400}
+.fd{margin-bottom:14px}
+input[type=text]{width:100%;padding:11px 14px;border:1.5px solid var(--bdr);border-radius:var(--rs);background:#fff;color:var(--text);font-size:14px;font-family:'Noto Sans JP',sans-serif;outline:none;transition:border-color .2s,box-shadow .2s}
+input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(255,107,53,.1)}
+input::placeholder{color:var(--t3)}
+.hint{font-size:11px;color:var(--t3);margin-top:5px;line-height:1.5}
+
+.genre-grid{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.gc{padding:9px 14px;border-radius:50px;border:2px solid var(--bdr);background:#fff;color:var(--t2);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;user-select:none;font-family:'Noto Sans JP',sans-serif}
+.gc.on{background:var(--acc-l);border-color:var(--acc);color:var(--acc-d)}
+
+.url-prev{background:var(--bg);border:1px solid var(--bdr);border-radius:var(--rs);padding:10px 14px;font-size:11px;color:var(--t2);word-break:break-all;line-height:1.6;margin-top:10px;display:none}
+.url-prev.show{display:block}
+.url-prev-lbl{font-size:10px;font-weight:700;color:var(--t3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px}
+
+.btn-gen{width:100%;padding:15px;background:linear-gradient(135deg,var(--acc),var(--acc-d));color:#fff;font-size:15px;font-weight:900;border-radius:var(--rs);border:none;cursor:pointer;font-family:'Noto Sans JP',sans-serif;box-shadow:var(--sh2);transition:all .15s;letter-spacing:.3px}
+.btn-gen:hover{box-shadow:0 10px 32px rgba(255,107,53,.3)}
+.btn-gen:active{transform:scale(.98)}
+
+/* QR result */
+#adm-qr-section{display:none}
+#adm-qr-section.show{display:block;animation:su .4s ease}
+.qr-card{background:var(--w);border:2px solid var(--acc-b);border-radius:var(--r);padding:26px;text-align:center;box-shadow:var(--sh2);margin-bottom:14px}
+.qr-sname{font-family:'Kaisei Decol',serif;font-size:18px;font-weight:700;margin-bottom:3px}
+.qr-sgenre{font-size:12px;color:var(--t3);margin-bottom:18px}
+#qrcode-main{display:flex;justify-content:center;margin-bottom:14px}
+#qrcode-main canvas,#qrcode-main img{border-radius:12px;border:3px solid var(--bdr)}
+.qr-note{font-size:12px;color:var(--t2);line-height:1.6;background:var(--acc-l);border-radius:10px;padding:10px 14px}
+
+.adm-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.btn-dl{padding:13px;background:var(--grn);color:#fff;font-size:13px;font-weight:700;border-radius:var(--rs);border:none;cursor:pointer;font-family:'Noto Sans JP',sans-serif;transition:all .15s}
+.btn-pr{padding:13px;background:var(--w);color:var(--t2);font-size:13px;font-weight:700;border-radius:var(--rs);border:2px solid var(--bdr);cursor:pointer;font-family:'Noto Sans JP',sans-serif;transition:all .15s}
+.btn-cu{width:100%;padding:12px;background:var(--bg);color:var(--t2);font-size:13px;font-weight:700;border-radius:var(--rs);border:2px solid var(--bdr);cursor:pointer;font-family:'Noto Sans JP',sans-serif;transition:all .15s}
+.btn-cu.ok{border-color:var(--grn);color:var(--grn)}
+
+/* POP preview */
+.pop-wrap{margin-top:14px}
+.pop-wrap-title{font-size:13px;font-weight:700;color:var(--t2);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.pop-box{border:2px dashed var(--acc-b);border-radius:12px;padding:20px;text-align:center;background:linear-gradient(135deg,#fffaf7,#fff5ee)}
+.pop-msg{font-family:'Kaisei Decol',serif;font-size:15px;font-weight:700;color:var(--acc-d);margin-bottom:4px;line-height:1.4}
+.pop-sub{font-size:11px;color:var(--t2);margin-bottom:12px;line-height:1.5}
+#qrcode-pop{display:flex;justify-content:center;margin-bottom:10px}
+#qrcode-pop canvas,#qrcode-pop img{border-radius:8px;border:2px solid var(--bdr)}
+.pop-foot{font-size:10px;color:var(--t3)}
+
+/* ══════════ CUSTOMER SCREEN ══════════ */
+#customer{background:#fafaf8;min-height:100vh;max-width:440px;margin:0 auto}
+
+/* header */
+#cus-hd{background:var(--w);border-bottom:1px solid var(--bdr);padding:16px 20px 14px;position:sticky;top:0;z-index:80;box-shadow:0 2px 12px rgba(0,0,0,.05)}
+.ch-shop{font-family:'Kaisei Decol',serif;font-size:17px;font-weight:700;line-height:1.2}
+.ch-genre{font-size:11px;color:var(--t3);margin-top:1px}
+.prog-bar{height:3px;background:var(--bdr);border-radius:2px;margin-top:11px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--acc),#ff9a72);border-radius:2px;transition:width .45s cubic-bezier(.4,0,.2,1)}
+.prog-steps{display:flex;justify-content:space-between;margin-top:6px}
+.psi{font-size:10px;color:var(--t3);font-weight:600;transition:color .2s}
+.psi.on{color:var(--acc);font-weight:700}
+.psi.done{color:var(--grn)}
+
+/* content */
+#cus-content{padding:24px 20px 100px;min-height:calc(100vh - 90px)}
+.step{display:none}
+.step.show{display:block;animation:su .3s ease}
+.step-q{font-family:'Kaisei Decol',serif;font-size:22px;font-weight:700;line-height:1.35;margin-bottom:6px}
+.step-hint{font-size:12px;color:var(--t3);margin-bottom:20px;line-height:1.5}
+.step-hint strong{color:var(--acc);font-weight:700}
+
+/* stars */
+.stars-row{display:flex;justify-content:space-between;padding:8px 0 4px;margin-bottom:8px}
+.si{display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;padding:10px 6px;border-radius:14px;transition:all .15s;flex:1;-webkit-tap-highlight-color:transparent}
+.si:active{transform:scale(.93)}
+.si.on{background:var(--acc-l)}
+.se{font-size:34px;line-height:1;filter:grayscale(1)opacity(.3);transition:transform .15s}
+.si.on .se{filter:none;transform:scale(1.1)}
+.sn{font-size:10px;font-weight:700;color:var(--t3)}
+.si.on .sn{color:var(--acc)}
+.star-msg{text-align:center;font-size:14px;font-weight:700;color:var(--acc);min-height:22px;margin-bottom:4px}
+
+/* chips */
+.chip-wrap{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:4px}
+.chip{padding:11px 16px;border:2px solid var(--bdr);border-radius:50px;background:var(--w);color:var(--t2);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;-webkit-tap-highlight-color:transparent;user-select:none;font-family:'Noto Sans JP',sans-serif;line-height:1}
+.chip:active{transform:scale(.94)}
+.chip.sel{background:var(--acc-l);border-color:var(--acc);color:var(--acc-d)}
+.chip.sel-g{background:var(--grn-p);border-color:var(--grn);color:var(--grn-d)}
+.multi-note{font-size:11px;color:var(--t3);margin-bottom:12px}
+
+/* bottom nav */
+#bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:440px;padding:12px 20px 28px;background:linear-gradient(to top,#fafaf8 60%,transparent);display:flex;gap:10px}
+.btn-next{flex:1;padding:16px 20px;background:linear-gradient(135deg,var(--acc),var(--acc-d));color:#fff;font-size:15px;font-weight:900;border-radius:var(--rs);border:none;cursor:pointer;font-family:'Noto Sans JP',sans-serif;box-shadow:var(--sh2);transition:all .15s;-webkit-tap-highlight-color:transparent;letter-spacing:.3px}
+.btn-next:active{transform:scale(.97)}
+.btn-next:disabled{background:#d4d4d8;box-shadow:none;color:#a1a1aa;cursor:not-allowed;transform:none}
+.btn-back{padding:16px;background:var(--w);color:var(--t2);font-size:13px;font-weight:700;border-radius:var(--rs);border:2px solid var(--bdr);cursor:pointer;font-family:'Noto Sans JP',sans-serif;-webkit-tap-highlight-color:transparent}
+
+/* generating */
+#genscreen{display:none;padding:60px 20px;text-align:center;min-height:60vh;flex-direction:column;align-items:center;justify-content:center}
+#genscreen.show{display:flex}
+.gen-ring{width:72px;height:72px;border-radius:50%;border:4px solid var(--acc-l);border-top-color:var(--acc);animation:spin .9s linear infinite;margin:0 auto 22px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.gen-title{font-family:'Kaisei Decol',serif;font-size:20px;font-weight:700;margin-bottom:8px}
+.gen-sub{font-size:13px;color:var(--t2);line-height:1.65}
+.gen-steps{margin-top:18px;display:flex;flex-direction:column;gap:8px;text-align:left;max-width:240px}
+.gstep{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--t3);opacity:0;animation:su .4s ease forwards}
+.gstep:nth-child(1){animation-delay:.4s}
+.gstep:nth-child(2){animation-delay:1s}
+.gstep:nth-child(3){animation-delay:1.7s}
+.gdot{width:6px;height:6px;border-radius:50%;background:var(--acc);flex-shrink:0}
+
+/* result */
+#result{display:none;padding:0 0 100px}
+#result.show{display:block;animation:su .4s ease}
+.res-hero{background:linear-gradient(135deg,var(--acc),#ff9a72);padding:26px 20px 22px;text-align:center;color:#fff;margin-bottom:18px}
+.rh-stars{font-size:22px;letter-spacing:2px;margin-bottom:8px}
+.rh-title{font-family:'Kaisei Decol',serif;font-size:21px;font-weight:700;margin-bottom:4px}
+.rh-sub{font-size:12px;color:rgba(255,255,255,.85);line-height:1.5}
+.rev-card{margin:0 20px 14px;background:var(--w);border:2px solid var(--acc-b);border-radius:var(--r);padding:18px;box-shadow:var(--sh)}
+.rc-lbl{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.ai-badge{background:linear-gradient(135deg,var(--acc),var(--acc-d));color:#fff;border-radius:20px;padding:3px 10px;font-size:10px;font-weight:700;letter-spacing:.5px}
+.rc-meta{font-size:11px;color:var(--t3)}
+.rev-text{font-size:14px;line-height:1.85;color:var(--text);white-space:pre-wrap;word-break:break-all}
+.char-cnt{text-align:right;font-size:11px;color:var(--t3);margin-top:8px}
+.res-actions{padding:0 20px;display:flex;flex-direction:column;gap:10px}
+.btn-copy{padding:15px;background:var(--grn);color:#fff;font-size:15px;font-weight:900;border-radius:var(--rs);border:none;cursor:pointer;font-family:'Noto Sans JP',sans-serif;box-shadow:0 4px 16px rgba(22,163,74,.3);transition:all .15s;-webkit-tap-highlight-color:transparent;text-align:center}
+.btn-copy.ok{background:var(--grn-d)}
+.btn-gmap{padding:13px;background:var(--w);color:#1a73e8;font-size:14px;font-weight:700;border-radius:var(--rs);border:2px solid #d2e3fc;cursor:pointer;font-family:'Noto Sans JP',sans-serif;text-align:center;text-decoration:none;display:block;transition:all .15s}
+.btn-regen{padding:12px;background:var(--acc-l);color:var(--acc-d);font-size:13px;font-weight:700;border-radius:var(--rs);border:2px solid var(--acc-b);cursor:pointer;font-family:'Noto Sans JP',sans-serif;transition:all .15s;text-align:center}
+.howto-card{margin:14px 20px 0;background:var(--acc-l);border:1px solid var(--acc-b);border-radius:var(--r);padding:14px}
+.howto-t{font-size:12px;font-weight:700;color:var(--acc-d);margin-bottom:8px}
+.howto-li{display:flex;gap:10px;margin-bottom:6px;align-items:flex-start}
+.howto-num{width:20px;height:20px;border-radius:50%;background:var(--acc);color:#fff;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.howto-tx{font-size:12px;color:var(--t2);line-height:1.5}
+
+/* thankyou */
+#thankyou{display:none;padding:60px 20px;text-align:center;min-height:70vh;flex-direction:column;align-items:center;justify-content:center}
+#thankyou.show{display:flex;animation:su .4s ease}
+.ty-circle{width:88px;height:88px;border-radius:50%;background:linear-gradient(135deg,var(--grn),#4ade80);display:flex;align-items:center;justify-content:center;font-size:40px;margin:0 auto 18px;box-shadow:0 8px 24px rgba(34,197,94,.3)}
+.ty-title{font-family:'Kaisei Decol',serif;font-size:24px;font-weight:700;margin-bottom:10px}
+.ty-sub{font-size:14px;color:var(--t2);line-height:1.7;max-width:280px}
+
+/* ══════════ PRINT ══════════ */
+@media print{
+  #admin{display:none!important}
+  #customer{display:none!important}
+  #print-sheet{display:block!important}
+}
+#print-sheet{
+  display:none;
+  padding:20mm;
+  font-family:'Noto Sans JP',sans-serif;
+}
+.ps-box{
+  border:2px solid #ffd4c2;border-radius:12px;
+  padding:24px;text-align:center;
+  background:linear-gradient(135deg,#fffaf7,#fff5ee);
+  max-width:280px;margin:0 auto;
+}
+.ps-msg{font-family:'Kaisei Decol',serif;font-size:18px;font-weight:700;color:#e55a27;margin-bottom:5px;line-height:1.4}
+.ps-sub{font-size:12px;color:#52525b;margin-bottom:16px;line-height:1.5}
+#print-qr{display:flex;justify-content:center;margin-bottom:14px}
+#print-qr canvas,#print-qr img{border-radius:8px}
+.ps-foot{font-size:11px;color:#a1a1aa}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════
+     ADMIN SCREEN
+══════════════════════════════ -->
+<div id="admin">
+  <header>
+    <div class="adm-tag">🛠 管理者用</div>
+    <h1>口コミQRコード 生成ツール</h1>
+    <p>店舗情報を入力してQRコードを生成。<br>お客さんが読み取ると口コミ生成ページが開きます。</p>
+  </header>
+  <div class="adm-body">
+
+    <div class="adm-card">
+      <div class="adm-card-title"><span>🏪</span> 店舗情報</div>
+      <div class="fd"><label class="fl">店舗名</label><input type="text" id="f-name" placeholder="例：渋谷整体院" oninput="updPrev()"/></div>
+      <div class="fd"><label class="fl">エリア</label><input type="text" id="f-area" placeholder="例：渋谷、新宿" oninput="updPrev()"/></div>
+      <div class="fd">
+        <label class="fl">業種</label>
+        <div class="genre-grid">
+          <div class="gc on" onclick="pickG(this,'health')">💆 整体・マッサージ</div>
+          <div class="gc" onclick="pickG(this,'beauty')">✂️ 美容・サロン</div>
+          <div class="gc" onclick="pickG(this,'food')">🍽 飲食店</div>
+        </div>
+      </div>
+      <div class="fd">
+        <label class="fl">GoogleマップURL <span class="opt">任意</span></label>
+        <input type="text" id="f-url" placeholder="https://maps.google.com/..." oninput="updPrev()"/>
+        <div class="hint">💡 Googleマップでお店を開き「口コミを書く」のURLをコピーして貼り付け</div>
+      </div>
+      <div class="url-prev" id="url-prev">
+        <div class="url-prev-lbl">QRに埋め込まれるURL</div>
+        <div id="url-prev-text"></div>
+      </div>
+    </div>
+
+    <button class="btn-gen" onclick="genQR()">📱 QRコードを生成する</button>
+
+    <div id="adm-qr-section">
+      <div style="height:16px"></div>
+      <div class="qr-card">
+        <div class="qr-sname" id="qr-sname"></div>
+        <div class="qr-sgenre" id="qr-sgenre"></div>
+        <div id="qrcode-main"></div>
+        <div class="qr-note">📱 スマホで読み取ると口コミ生成ページが開きます</div>
+      </div>
+      <div class="adm-btns">
+        <button class="btn-dl" onclick="dlQR()">⬇️ PNG保存</button>
+        <button class="btn-pr" onclick="doPrint()">🖨 POP印刷</button>
+      </div>
+      <button class="btn-cu" id="btn-cu" onclick="copyU()">🔗 URLをコピー</button>
+
+      <div class="pop-wrap">
+        <div class="pop-wrap-title"><span>🪧</span> POPプレビュー</div>
+        <div class="pop-box">
+          <div class="pop-msg">ご来店ありがとうございます！<br>口コミを書いていただけますか？</div>
+          <div class="pop-sub">QRコードをスマホで読み取るだけ。<br>30秒で口コミが書けます✨</div>
+          <div id="qrcode-pop"></div>
+          <div class="pop-foot" id="pop-foot"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     CUSTOMER SCREEN
+══════════════════════════════ -->
+<div id="customer" class="hidden">
+  <div id="cus-hd">
+    <div class="ch-shop" id="ch-shop">店舗名</div>
+    <div class="ch-genre" id="ch-genre">業種</div>
+    <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    <div class="prog-steps">
+      <div class="psi on" id="psi1">⭐ 評価</div>
+      <div class="psi" id="psi2">📋 メニュー</div>
+      <div class="psi" id="psi3">👥 来店</div>
+      <div class="psi" id="psi4">💛 良かった点</div>
+    </div>
+  </div>
+
+  <div id="cus-content">
+    <!-- STEP 1 -->
+    <div class="step show" id="s1">
+      <div class="step-q">今日のご来店は<br>いかがでしたか？</div>
+      <div class="step-hint">タップして評価してください</div>
+      <div class="stars-row">
+        <div class="si" onclick="setStar(1)"><div class="se">⭐</div><div class="sn">1</div></div>
+        <div class="si" onclick="setStar(2)"><div class="se">⭐</div><div class="sn">2</div></div>
+        <div class="si" onclick="setStar(3)"><div class="se">⭐</div><div class="sn">3</div></div>
+        <div class="si" onclick="setStar(4)"><div class="se">⭐</div><div class="sn">4</div></div>
+        <div class="si" onclick="setStar(5)"><div class="se">⭐</div><div class="sn">5</div></div>
+      </div>
+      <div class="star-msg" id="star-msg"></div>
+    </div>
+    <!-- STEP 2 -->
+    <div class="step" id="s2">
+      <div class="step-q">どんなサービスを<br>受けましたか？</div>
+      <div class="multi-note">✅ 複数選べます</div>
+      <div class="chip-wrap" id="menu-chips"></div>
+    </div>
+    <!-- STEP 3 -->
+    <div class="step" id="s3">
+      <div class="step-q">今日は誰と<br>いらっしゃいましたか？</div>
+      <div class="step-hint">1つ選んでください</div>
+      <div class="chip-wrap" id="who-chips">
+        <div class="chip" onclick="pickWho(this,'一人で')">🙋 一人で</div>
+        <div class="chip" onclick="pickWho(this,'カップルで')">💑 カップルで</div>
+        <div class="chip" onclick="pickWho(this,'家族で')">👨‍👩‍👧 家族で</div>
+        <div class="chip" onclick="pickWho(this,'友人と')">👯 友人と</div>
+        <div class="chip" onclick="pickWho(this,'仕事関係で')">💼 仕事関係で</div>
+      </div>
+    </div>
+    <!-- STEP 4 -->
+    <div class="step" id="s4">
+      <div class="step-q">特に良かったことを<br>教えてください</div>
+      <div class="multi-note">✅ 複数選べます</div>
+      <div class="chip-wrap" id="good-chips"></div>
+    </div>
+    <!-- GENERATING -->
+    <div id="genscreen">
+      <div class="gen-ring"></div>
+      <div class="gen-title">口コミを生成中...</div>
+      <div class="gen-sub">AIがあなたの体験をもとに<br>自然な口コミ文を作っています</div>
+      <div class="gen-steps">
+        <div class="gstep"><div class="gdot"></div>回答内容を分析しています</div>
+        <div class="gstep"><div class="gdot"></div>自然な文体に変換しています</div>
+        <div class="gstep"><div class="gdot"></div>文字数・トーンを調整しています</div>
+      </div>
+    </div>
+    <!-- RESULT -->
+    <div id="result">
+      <div class="res-hero">
+        <div class="rh-stars" id="rh-stars"></div>
+        <div class="rh-title">口コミが完成しました！</div>
+        <div class="rh-sub">コピーしてGoogleマップに貼り付けるだけ</div>
+      </div>
+      <div class="rev-card">
+        <div class="rc-lbl"><span class="ai-badge">AI 生成</span><span class="rc-meta" id="rc-meta"></span></div>
+        <div class="rev-text" id="rev-text"></div>
+        <div class="char-cnt" id="char-cnt"></div>
+      </div>
+      <div class="res-actions">
+        <button class="btn-copy" id="btn-copy" onclick="doCopy()">📋 コピーする</button>
+        <a class="btn-gmap" id="btn-gmap" href="#" target="_blank">🗺 Googleマップで投稿する</a>
+        <button class="btn-regen" onclick="generate()">🔄 別バージョンを生成する</button>
+      </div>
+      <div class="howto-card">
+        <div class="howto-t">📌 投稿の手順</div>
+        <div class="howto-li"><div class="howto-num">1</div><div class="howto-tx">「コピーする」をタップ</div></div>
+        <div class="howto-li"><div class="howto-num">2</div><div class="howto-tx">「Googleマップで投稿する」をタップ</div></div>
+        <div class="howto-li"><div class="howto-num">3</div><div class="howto-tx">「口コミを書く」→ 貼り付け → 送信！</div></div>
+      </div>
+    </div>
+    <!-- THANKYOU -->
+    <div id="thankyou">
+      <div class="ty-circle">🙏</div>
+      <div class="ty-title">ありがとうございました！</div>
+      <div class="ty-sub">口コミのご投稿、誠にありがとうございます。またのご来店をお待ちしております😊</div>
+    </div>
+  </div>
+
+  <div id="bnav">
+    <button class="btn-back hidden" id="btn-back" onclick="goBack()">← 戻る</button>
+    <button class="btn-next" id="btn-next" disabled onclick="goNext()">次へ →</button>
+  </div>
+</div>
+
+<!-- PRINT SHEET -->
+<div id="print-sheet">
+  <div class="ps-box">
+    <div class="ps-msg">ご来店ありがとうございます！<br>口コミを書いていただけますか？</div>
+    <div class="ps-sub">QRコードをスマホで読み取るだけ。<br>30秒で口コミが書けます✨</div>
+    <div id="print-qr"></div>
+    <div class="ps-foot" id="ps-foot"></div>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════
+   起動判定：URLパラメータで画面切替
+   ?mode=admin → 管理画面
+   ?name=... など → お客さん画面
+   パラメータなし → 管理画面
+════════════════════════════════════ */
+const params = new URLSearchParams(location.search);
+const isCustomer = params.has('name') || params.has('genre');
+const isAdmin    = !isCustomer || params.get('mode') === 'admin';
+
+if(isCustomer && !isAdmin){
+  document.getElementById('admin').classList.add('hidden');
+  document.getElementById('customer').classList.remove('hidden');
+  initCustomer();
+} else {
+  // admin はデフォルト表示済み
+}
+
+/* ════════════════════
+   ADMIN ロジック
+════════════════════ */
+let selGenre = 'health';
+let curURL   = '';
+const GENRE_LABEL = {health:'整体・マッサージ',beauty:'美容・サロン',food:'飲食店'};
+
+function pickG(el,val){
+  document.querySelectorAll('.gc').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  selGenre = val;
+  updPrev();
+}
+
+function buildURL(){
+  const name  = document.getElementById('f-name').value.trim();
+  const area  = document.getElementById('f-area').value.trim();
+  const mapUrl= document.getElementById('f-url').value.trim();
+  const p = new URLSearchParams();
+  if(name)   p.set('name',  name);
+  if(area)   p.set('area',  area);
+  p.set('genre', selGenre);
+  if(mapUrl) p.set('url',   mapUrl);
+  // 同一ファイルへのURL
+  return location.origin + location.pathname + '?' + p.toString();
+}
+
+function updPrev(){
+  const name = document.getElementById('f-name').value.trim();
+  const area = document.getElementById('f-area').value.trim();
+  if(!name && !area){ document.getElementById('url-prev').classList.remove('show'); return; }
+  curURL = buildURL();
+  document.getElementById('url-prev-text').textContent = curURL;
+  document.getElementById('url-prev').classList.add('show');
+}
+
+function genQR(){
+  const name = document.getElementById('f-name').value.trim();
+  const area = document.getElementById('f-area').value.trim();
+  if(!name || !area){ alert('店舗名とエリアを入力してください'); return; }
+  curURL = buildURL();
+
+  document.getElementById('qr-sname').textContent  = name;
+  document.getElementById('qr-sgenre').textContent = GENRE_LABEL[selGenre] + ' / ' + area;
+  document.getElementById('pop-foot').textContent  = name + ' · ' + area;
+  document.getElementById('ps-foot').textContent   = name + ' · ' + area;
+
+  // QR main
+  const el = document.getElementById('qrcode-main');
+  el.innerHTML = '';
+  new QRCode(el,{text:curURL,width:220,height:220,colorDark:'#18181b',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});
+
+  // QR pop
+  const pe = document.getElementById('qrcode-pop');
+  pe.innerHTML = '';
+  new QRCode(pe,{text:curURL,width:130,height:130,colorDark:'#18181b',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});
+
+  // QR print
+  const pre = document.getElementById('print-qr');
+  pre.innerHTML = '';
+  new QRCode(pre,{text:curURL,width:160,height:160,colorDark:'#18181b',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});
+
+  document.getElementById('adm-qr-section').classList.add('show');
+  setTimeout(()=>document.getElementById('adm-qr-section').scrollIntoView({behavior:'smooth',block:'start'}),100);
+}
+
+function dlQR(){
+  setTimeout(()=>{
+    const c = document.querySelector('#qrcode-main canvas');
+    const a = document.createElement('a');
+    a.download = `QR_${document.getElementById('f-name').value||'kuchikomi'}.png`;
+    a.href = c ? c.toDataURL('image/png') : document.querySelector('#qrcode-main img').src;
+    a.click();
+  },100);
+}
+
+function doPrint(){
+  window.print();
+}
+
+function copyU(){
+  navigator.clipboard.writeText(curURL).then(()=>{
+    const b = document.getElementById('btn-cu');
+    b.textContent='✅ コピーしました！';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='🔗 URLをコピー';b.classList.remove('ok');},2500);
+  });
+}
+
+/* ════════════════════
+   CUSTOMER ロジック
+════════════════════ */
+const PRESETS = {
+  health:{
+    label:'整体・マッサージ',
+    menus:['全身ほぐし60分','全身ほぐし90分','全身ほぐし120分','肩・首集中コース','腰痛ケアコース','骨盤矯正','ヘッドスパ','フットリフレ','お試し30分'],
+    goods:['体が楽になった','技術が高い','スタッフが親切','説明が丁寧','清潔感があった','コスパが良い','リラックスできた','アクセスが便利','また来たいと思った','友人にも勧めたい'],
+  },
+  beauty:{
+    label:'美容・サロン',
+    menus:['カット','カラー','パーマ','縮毛矯正','トリートメント','ヘッドスパ','ネイル','ジェルネイル','フットケア','フェイシャル','まつ毛','眉'],
+    goods:['仕上がりが理想通り','技術が高い','カウンセリングが丁寧','リラックスできた','清潔感があった','コスパが良い','時間通りだった','また指名したい','友人にも勧めたい','居心地が良かった'],
+  },
+  food:{
+    label:'飲食店',
+    menus:['ランチ','ディナー','コース料理','アラカルト','テイクアウト','ドリンクのみ','デザート','飲み放題コース','おまかせ'],
+    goods:['料理がおいしかった','量が多くて満足','コスパが良い','お店の雰囲気が良い','スタッフが親切','清潔感があった','また来たいと思った','友人にも勧めたい'],
+  },
+};
+
+const STAR_MSG = ['','😢 残念でした','😐 まあまあでした','😊 良かったです','😄 とても良かったです','🤩 最高でした！'];
+const cst = {step:1,star:0,menus:new Set(),who:'',goods:new Set()};
+let SHOP = {name:'',genre:'health',area:'',mapUrl:''};
+
+function initCustomer(){
+  SHOP.name   = params.get('name')  || '';
+  SHOP.genre  = params.get('genre') || 'health';
+  SHOP.area   = params.get('area')  || '';
+  SHOP.mapUrl = params.get('url')   || '';
+
+  const pr = PRESETS[SHOP.genre] || PRESETS.health;
+  document.getElementById('ch-shop').textContent  = SHOP.name;
+  document.getElementById('ch-genre').textContent = pr.label + (SHOP.area?' / '+SHOP.area:'');
+
+  if(SHOP.mapUrl) document.getElementById('btn-gmap').href = SHOP.mapUrl;
+  else document.getElementById('btn-gmap').style.display='none';
+
+  // chips
+  buildChips('menu-chips', pr.menus, true);
+  buildChips('good-chips', pr.goods, true);
+
+  setStep(1);
+}
+
+function buildChips(cid, items, multi){
+  const c = document.getElementById(cid);
+  items.forEach(txt=>{
+    const d=document.createElement('div');
+    d.className='chip';d.textContent=txt;
+    d.onclick=()=> multi ? toggleChip(d) : pickSingle(cid,d);
+    c.appendChild(d);
+  });
+}
+
+function setStar(n){
+  cst.star=n;
+  document.querySelectorAll('.si').forEach((el,i)=>el.classList.toggle('on',i<n));
+  document.getElementById('star-msg').textContent=STAR_MSG[n];
+  chkNext();
+}
+function toggleChip(el){
+  el.classList.toggle('sel-g');
+  const cid=el.closest('[id]').id;
+  const v=el.textContent;
+  if(cid==='menu-chips') cst.menus[el.classList.contains('sel-g')?'add':'delete'](v);
+  else cst.goods[el.classList.contains('sel-g')?'add':'delete'](v);
+  chkNext();
+}
+function pickWho(el,val){
+  document.querySelectorAll('#who-chips .chip').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');cst.who=val;chkNext();
+}
+function pickSingle(cid,el){
+  document.querySelectorAll(`#${cid} .chip`).forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+}
+function chkNext(){
+  const ok=cst.step===1?cst.star>0:cst.step===2?cst.menus.size>0:cst.step===3?cst.who!=='':cst.step===4?cst.goods.size>0:false;
+  document.getElementById('btn-next').disabled=!ok;
+}
+function goNext(){ cst.step<4?setStep(cst.step+1):generate(); }
+function goBack(){ if(cst.step>1)setStep(cst.step-1); }
+function setStep(n){
+  cst.step=n;
+  document.querySelectorAll('.step').forEach(s=>s.classList.remove('show'));
+  const el=document.getElementById('s'+n);
+  if(el)el.classList.add('show');
+  document.getElementById('prog-fill').style.width=(n/4*100)+'%';
+  ['psi1','psi2','psi3','psi4'].forEach((id,i)=>{
+    const p=document.getElementById(id);
+    p.className='psi'+(i+1<n?' done':i+1===n?' on':'');
+  });
+  document.getElementById('btn-back').classList.toggle('hidden',n===1);
+  document.getElementById('btn-next').textContent=n===4?'✨ 口コミを生成する':'次へ →';
+  chkNext();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+async function generate(){
+  document.querySelectorAll('.step').forEach(s=>s.classList.remove('show'));
+  document.getElementById('result').style.display='none';
+  document.getElementById('genscreen').classList.add('show');
+  document.getElementById('bnav').style.display='none';
+  window.scrollTo({top:0,behavior:'smooth'});
+
+  const pr=PRESETS[SHOP.genre]||PRESETS.health;
+  const menuStr=[...cst.menus].join('、');
+  const goodStr=[...cst.goods].join('、');
+  const starLabel=STAR_MSG[cst.star].replace(/^[^\s]+ /,'');
+
+  const sys=`あなたはGoogleマップに口コミを投稿するお客さんです。
+以下のルールに必ず従って、口コミ文を1つだけ出力してください。
+
+【出力条件】
+- 文字数はだいたい120〜160文字にする
+- 全体的に少しカジュアルな「〜でした！」「〜でしたよ。」くらいの口調にする
+- 1文あたりは短めにして、最大でも3〜4文に収める
+- 来店シーンに合わせて、文中の表現を変える
+  - 家族 → 「家族で」「子ども連れでも」など
+  - 友人 → 「友人と」「飲み会で」など
+  - 一人 → 「一人でも入りやすく」など
+  - カップル → 「デートで」など
+  - 仕事関係 → 「仕事の会食で」「同僚との利用で」など
+- メニュー情報を1回は入れる（例：「コース料理をいただきました」など）
+- 満足度が3の場合は、「大きな不満はないが、すごく感動まではいかない」くらいのトーンにする
+- 店名は書かず、「こちらのお店」「このお店」などと表現する
+- アンケートの内容から自然に想像できる範囲だけを書き、盛りすぎない
+- 口コミ文のみ出力する（説明・前置き・タイトル不要）`;
+
+  const usr=`【店舗情報】
+業種：${pr.label}${SHOP.area?' ('+SHOP.area+'エリア)':''}
+
+【お客さんの回答】
+満足度：${cst.star}点（${starLabel}）
+受けたサービス：${menuStr||'特になし'}
+来店形態：${cst.who}
+良かった点：${goodStr||'特になし'}
+
+口コミ文を生成してください。`;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:400,system:sys,messages:[{role:'user',content:usr}]})
+    });
+    const data=await res.json();
+    const text=data.content?.[0]?.text?.trim();
+    if(!text)throw new Error();
+    showResult(text);
+  }catch{
+    showResult(fallback());
+  }
+}
+
+function fallback(){
+  const m=[...cst.menus][0]||'サービス';
+  const g=[...cst.goods].slice(0,2).join('と')||'雰囲気の良さ';
+  const wm={'一人で':'一人でも入りやすく','カップルで':'デートで利用しました','家族で':'家族で訪れました','友人と':'友人と一緒に行きました','仕事関係で':'同僚と利用しました'};
+  const w=wm[cst.who]||'利用しました';
+  return cst.star>=4
+    ?`${w}。${m}を体験しましたが、${g}点がとても良かったです！${(PRESETS[SHOP.genre]||PRESETS.health).label}を探している方におすすめのお店ですよ。またぜひ来たいと思います。`
+    :`${w}。${m}を利用しました。${g}など気になる点はなく、全体的には普通かなという印象でしたよ。`;
+}
+
+function showResult(text){
+  document.getElementById('genscreen').classList.remove('show');
+  document.getElementById('rev-text').textContent=text;
+  document.getElementById('char-cnt').textContent=`${text.length}文字`;
+  document.getElementById('rh-stars').textContent='⭐'.repeat(cst.star)+'✩'.repeat(5-cst.star);
+  document.getElementById('rc-meta').textContent=`満足度${cst.star}点 · ${cst.who} · ${[...cst.menus].join('/')}`;
+  document.getElementById('result').style.display='block';
+  document.getElementById('result').classList.add('show');
+  document.getElementById('bnav').style.display='flex';
+  document.getElementById('btn-back').classList.add('hidden');
+  document.getElementById('btn-next').textContent='投稿完了 ✓';
+  document.getElementById('btn-next').disabled=false;
+  document.getElementById('btn-next').onclick=done;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function doCopy(){
+  const text=document.getElementById('rev-text').textContent;
+  const btn=document.getElementById('btn-copy');
+  const ok=()=>{btn.textContent='✅ コピーしました！';btn.classList.add('ok');setTimeout(()=>{btn.textContent='📋 コピーする';btn.classList.remove('ok');},2500);};
+  navigator.clipboard?.writeText(text).then(ok).catch(()=>{
+    const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);ok();
+  });
+}
+
+function done(){
+  document.getElementById('result').style.display='none';
+  document.getElementById('bnav').style.display='none';
+  document.getElementById('thankyou').classList.add('show');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
